@@ -86,6 +86,8 @@ func (l Lockfile) GetOwner() (*os.Process, error) {
 // It Returns nil, if successful and and error describing the reason, it didn't work out.
 // Please note, that existing lockfiles containing pids of dead processes
 // and lockfiles containing no pid at all are simply deleted.
+// Concurrent attempts to take over a stale lock are not safe: another process's
+// newly acquired lock may be deleted between checking the file and removing it.
 func (l Lockfile) TryLock() error {
 	name := string(l)
 
@@ -149,7 +151,7 @@ func (l Lockfile) TryLock() error {
 	}
 
 	// clean stale/invalid lockfile
-	err = os.Remove(name)
+	err = removeIfSameFile(name, fiLock)
 	if err != nil {
 		// If it doesn't exist, then it doesn't matter who removed it.
 		if !os.IsNotExist(err) {
@@ -159,6 +161,17 @@ func (l Lockfile) TryLock() error {
 
 	// now that the stale lockfile is gone, let's recurse
 	return l.TryLock()
+}
+
+func removeIfSameFile(name string, original os.FileInfo) error {
+	current, err := os.Lstat(name)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(original, current) {
+		return ErrBusy
+	}
+	return os.Remove(name)
 }
 
 // Unlock a lock again, if we owned it. Returns any error that happened during release of lock.
