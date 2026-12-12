@@ -252,6 +252,52 @@ func TestInvalidPidLeadToReplacedLockfileAndSuccess(t *testing.T) {
 	}
 }
 
+func TestRemoveIfSameFile(t *testing.T) {
+	dir, err := ioutil.TempDir("", "lockfile-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+
+	path := filepath.Join(dir, "lock")
+	replacement := filepath.Join(dir, "replacement")
+	if err := ioutil.WriteFile(path, []byte("stale"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	original, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ioutil.WriteFile(replacement, []byte("live"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(replacement, path); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := removeIfSameFile(path, original); err != ErrBusy {
+		t.Fatalf("expected %v for replaced file, got %v", ErrBusy, err)
+	}
+	content, err := ioutil.ReadFile(path)
+	if err != nil || string(content) != "live" {
+		t.Fatalf("replacement was changed: content %q, error %v", content, err)
+	}
+
+	current, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := removeIfSameFile(path, current); err != nil {
+		t.Fatal(err)
+	}
+	if err := removeIfSameFile(path, current); !os.IsNotExist(err) {
+		t.Fatalf("expected missing file error, got %v", err)
+	}
+}
+
 func TestScanPidLine(t *testing.T) {
 	tests := [...]struct {
 		input []byte

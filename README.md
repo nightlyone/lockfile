@@ -2,6 +2,12 @@ lockfile
 =========
 Handle locking via pid files.
 
+Stale lockfiles (those with a dead or invalid PID) are removed automatically.
+Concurrent attempts to take over a stale lock are not safe: the file can be
+replaced between the identity check and removal, allowing a live lock to be
+deleted and multiple processes to believe they hold it. Avoid concurrent stale
+lock recovery when mutual exclusion is required.
+
 [![Build Status Unix][1]][2]
 [![Build status Windows][3]][4]
 
