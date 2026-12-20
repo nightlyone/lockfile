@@ -8,20 +8,12 @@ replaced between the identity check and removal, allowing a live lock to be
 deleted and multiple processes to believe they hold it. Avoid concurrent stale
 lock recovery when mutual exclusion is required.
 
-[![Build Status Unix][1]][2]
-[![Build status Windows][3]][4]
-
-[1]: https://secure.travis-ci.org/nightlyone/lockfile.png
-[2]: https://travis-ci.org/nightlyone/lockfile
-[3]: https://ci.appveyor.com/api/projects/status/7mojkmauj81uvp8u/branch/master?svg=true
-[4]: https://ci.appveyor.com/project/nightlyone/lockfile/branch/master
-
-
+[![Test](https://github.com/nightlyone/lockfile/actions/workflows/test.yml/badge.svg)](https://github.com/nightlyone/lockfile/actions/workflows/test.yml)
 
 install
 -------
 Install [Go 1][5], either [from source][6] or [with a prepackaged binary][7].
-For Windows suport, Go 1.4 or newer is required.
+The two most recent Go releases are supported.
 
 Then run
 
