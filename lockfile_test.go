@@ -264,7 +264,7 @@ func TestRemoveIfSameFile(t *testing.T) {
 	if err := ioutil.WriteFile(path, []byte("stale"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	original, err := os.Lstat(path)
+	original, err := lockfileInfo(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,6 +294,9 @@ func TestRemoveIfSameFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := removeIfSameFile(path, current); !os.IsNotExist(err) {
+		t.Fatalf("expected missing file error, got %v", err)
+	}
+	if _, err := lockfileInfo(path); !os.IsNotExist(err) {
 		t.Fatalf("expected missing file error, got %v", err)
 	}
 }
