@@ -123,7 +123,7 @@ func (l Lockfile) TryLock() error {
 		return err
 	}
 
-	fiLock, err := os.Lstat(name)
+	fiLock, err := lockfileInfo(name)
 	if err != nil {
 		// tell user that a retry would be a good idea
 		if os.IsNotExist(err) {
@@ -161,6 +161,18 @@ func (l Lockfile) TryLock() error {
 
 	// now that the stale lockfile is gone, let's recurse
 	return l.TryLock()
+}
+
+func lockfileInfo(name string) (os.FileInfo, error) {
+	info, err := os.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	// On Windows, SameFile loads the file ID lazily from the path.
+	if !os.SameFile(info, info) {
+		return nil, ErrBusy
+	}
+	return info, nil
 }
 
 func removeIfSameFile(name string, original os.FileInfo) error {
